@@ -1689,6 +1689,35 @@ tbody tr:hover {
   animation: modal-in 0.18s ease-out;
 }
 
+/* Session-expired sign-in sits above any other open dialog. */
+.reauth-overlay {
+  z-index: 200;
+}
+
+.reauth-card {
+  width: min(100%, 24rem);
+  gap: 1rem;
+}
+
+.reauth-lead {
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+.reauth-card .field {
+  margin: 0;
+}
+
+.reauth-card .message:empty {
+  display: none;
+}
+
+.reauth-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
 @keyframes modal-in {
   from {
     opacity: 0;

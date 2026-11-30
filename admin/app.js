@@ -410,9 +410,102 @@ function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
-async function api(path, options = {}) {
+function usernameFromToken(token) {
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return payload.username || payload.email || "";
+  } catch {
+    return "";
+  }
+}
+
+// One sign-in dialog serves every request that hit an expired session at the
+// same time; each of them is retried once the admin signs in again.
+let reauthPromise = null;
+
+function isReauthPending() {
+  return Boolean(reauthPromise);
+}
+
+function requestReauth(username) {
+  if (!reauthPromise) {
+    reauthPromise = showReauthDialog(username).finally(() => {
+      reauthPromise = null;
+    });
+  }
+  return reauthPromise;
+}
+
+function showReauthDialog(username) {
+  return new Promise((resolve, reject) => {
+    const overlay = document.createElement("div");
+    overlay.className = "edit-overlay reauth-overlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "reauth-title");
+    overlay.innerHTML = `
+      <form class="edit-drawer reauth-card" id="reauth-form" novalidate>
+        <div class="edit-drawer-header">
+          <h3 id="reauth-title">Your session has expired</h3>
+        </div>
+        <p class="reauth-lead">Sign in again to carry on. You'll stay on this page, and what you were doing will finish.</p>
+        <div class="field">
+          <label for="reauth-username">Username or email</label>
+          <input id="reauth-username" name="username" autocomplete="username" value="${escapeHtml(username)}" required />
+        </div>
+        <div class="field">
+          <label for="reauth-password">Password</label>
+          <input id="reauth-password" name="password" type="password" autocomplete="current-password" required />
+        </div>
+        <p class="message" id="reauth-message" role="status"></p>
+        <div class="reauth-actions">
+          <button type="button" class="btn btn-secondary" id="reauth-signout">Sign out</button>
+          <button type="submit" class="btn btn-primary">Sign in</button>
+        </div>
+      </form>
+    `;
+    document.body.appendChild(overlay);
+
+    const form = overlay.querySelector("#reauth-form");
+    const message = overlay.querySelector("#reauth-message");
+    const submit = form.querySelector('button[type="submit"]');
+    (username ? form.elements.password : form.elements.username).focus();
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const body = Object.fromEntries(new FormData(form).entries());
+      if (!body.username || !body.password) {
+        message.textContent = "Enter your username and password.";
+        return;
+      }
+      message.textContent = "";
+      submit.disabled = true;
+      try {
+        const session = await api("/auth/login", { method: "POST", body: JSON.stringify(body) });
+        setToken(session.token);
+        overlay.remove();
+        resolve();
+      } catch (error) {
+        message.textContent = error.message;
+        form.elements.password.select();
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    overlay.querySelector("#reauth-signout").addEventListener("click", () => {
+      overlay.remove();
+      clearToken();
+      reject(new Error("Signed out."));
+      render();
+    });
+  });
+}
+
+async function api(path, options = {}, { retried = false } = {}) {
+  const isForm = typeof FormData !== "undefined" && options.body instanceof FormData;
   const headers = {
-    "Content-Type": "application/json",
+    ...(isForm ? {} : { "Content-Type": "application/json" }),
     ...(options.headers || {}),
   };
 
@@ -428,7 +521,13 @@ async function api(path, options = {}) {
 
   const data = await response.json().catch(() => ({}));
 
-  if (response.status === 401) {
+  if (response.status === 401 && path !== "/auth/login") {
+    // An expired session signs the admin in again over the current page and
+    // retries the request, instead of dropping them on the login screen.
+    if (token && !retried) {
+      await requestReauth(usernameFromToken(token));
+      return api(path, options, { retried: true });
+    }
     clearToken();
     render();
     throw new Error(data.error || "Session expired. Please sign in again.");
@@ -637,7 +736,8 @@ function renderLogin() {
         body: JSON.stringify(body),
       });
       setToken(session.token);
-      location.hash = "dashboard";
+      // Return to the page the admin was on when their session ended.
+      if (!location.hash || location.hash === "#") location.hash = "dashboard";
       render();
     } catch (error) {
       message.textContent = error.message;
@@ -2076,15 +2176,11 @@ async function renderEditBusiness(businessId) {
     const formData = new FormData();
     const upload = await shrinkImageForUpload(file);
     formData.append("image", upload, upload.name);
-    const token = getToken();
     try {
-      const response = await fetch(`${API_BASE}/businesses/${businessId}/image`, {
+      const result = await api(`/businesses/${businessId}/image`, {
         method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData,
       });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "Upload failed.");
       editImagePreview.src = resolveImageUrl(result.image_url) + "?t=" + Date.now();
       editImagePreview.classList.remove("hidden");
       editImagePlaceholder.classList.add("hidden");
@@ -2835,7 +2931,7 @@ async function renderVendors() {
         return;
       }
       // Skip while hidden or mid-edit; the next tick catches up.
-      if (document.hidden || !editOverlay.classList.contains("hidden")) return;
+      if (document.hidden || isReauthPending() || !editOverlay.classList.contains("hidden")) return;
       loadVendors({ onlyIfChanged: true }).catch(() => {});
     }, VENDOR_REFRESH_MS);
   } catch (error) {
