@@ -16,8 +16,9 @@
       : isProduction
         ? "https://vendor.queueless.co.ke"
         : "https://dev-vendor.queueless.co.ke",
-    // Play Store listing for the customer app. Leave blank until the listing is public.
-    customerPlayUrl: "",
+    // Play Store listing for the customer app (public since Dec 2026).
+    customerPlayUrl:
+      "https://play.google.com/store/apps/details?id=tech.thewolfgang.queueless.customer",
     customerAppUrl:
       "https://play.google.com/store/apps/details?id=tech.thewolfgang.queueless.customer",
     vendorAppUrl:
