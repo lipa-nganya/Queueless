@@ -761,6 +761,7 @@ function navIcon(name) {
     vendors: "badge",
     admins: "admin_panel_settings",
     performance: "insights",
+    whatsnew: "new_releases",
     settings: "settings",
     queues: "format_list_numbered",
     waiting: "hourglass_top",
@@ -776,6 +777,7 @@ const SHELL_PAGE_TITLES = {
   vendors: "Vendors",
   admins: "Admins",
   performance: "Performance",
+  whatsnew: "What's new",
   settings: "Settings",
 };
 
@@ -814,6 +816,7 @@ function shell(active, content, { crumb = "" } = {}) {
           ${item("vendors", "Vendors", "vendors")}
           ${item("admins", "Admins", "admins")}
           ${item("performance", "Performance", "performance")}
+          ${item("whatsnew", "What's new", "whatsnew")}
         </nav>
         <p class="nav-section">Tools</p>
         <nav class="nav nav-tools" aria-label="Tools">
@@ -3396,6 +3399,183 @@ function perfAppHtml(app) {
   `;
 }
 
+// ------------------------------------------------------------ what's new
+// The latest release, in plain language for the people who use each app.
+// Update this when a release goes to production; times are East Africa Time.
+const LATEST_RELEASE = {
+  version: "2.1.3",
+  name: "A faster, steadier Queueless",
+  releasedAt: "2026-11-27T11:22:00+03:00",
+  summary:
+    "Queueless moved to a new, more reliable home, and the customer app is now open to everyone on Google Play.",
+  highlights: [
+    { icon: "bolt", label: "More reliable service" },
+    { icon: "public", label: "On Google Play in 178 countries" },
+    { icon: "new_releases", label: "New admin tools" },
+  ],
+  audiences: [
+    {
+      key: "customers",
+      icon: "person",
+      title: "Customers",
+      lead: "Joining a queue is quicker and more dependable.",
+      items: [
+        {
+          title: "A faster, more reliable Queueless",
+          text: "The app and website now run on a new server, so queues load quickly and stay up. Update the Android app to keep using it.",
+        },
+        {
+          title: "Open to everyone on Google Play",
+          text: "Anyone can now download the Queueless app from Google Play, in 178 countries.",
+          date: "2026-12-02",
+        },
+        {
+          title: "Get the app from our website",
+          text: "The Google Play button on queueless.co.ke now takes you straight to the app.",
+          date: "2026-12-03",
+        },
+      ],
+    },
+    {
+      key: "vendors",
+      icon: "storefront",
+      title: "Vendors",
+      lead: "Your live queue keeps running smoothly.",
+      items: [
+        {
+          title: "A steadier vendor app",
+          text: "Queueless Vendor now connects through the new server. Update to version 2.1.3 to keep serving your queue without interruption.",
+        },
+        {
+          title: "Testing in more countries",
+          text: "Testers in 178 countries can now use the vendor app. The public Google Play launch is coming soon.",
+        },
+        {
+          title: "Everything you rely on, unchanged",
+          text: "Serving in order, walk-ins, pausing a branch and customer alerts all work just as before.",
+        },
+      ],
+    },
+    {
+      key: "admin",
+      icon: "admin_panel_settings",
+      title: "Admin",
+      lead: "New pages to see how Queueless is doing.",
+      items: [
+        {
+          title: "Sign back in without losing your place",
+          text: "If your session runs out, a sign-in box appears over the page you were on, and what you were doing carries on once you sign in.",
+          date: "2026-11-30",
+        },
+        {
+          title: "New Performance page",
+          text: "See each app's Google Play releases, reviews, downloads and ratings in one place.",
+          date: "2026-12-03",
+        },
+        {
+          title: "New What's new page",
+          text: "This page: a plain-language summary of every release for customers, vendors and admins.",
+          date: "2026-12-03",
+        },
+      ],
+    },
+  ],
+};
+
+const EAT = "Africa/Nairobi";
+
+function formatReleaseDate(iso, options) {
+  return new Intl.DateTimeFormat("en-KE", { timeZone: EAT, ...options }).format(new Date(iso));
+}
+
+function whatsNewItemHtml(item) {
+  const date = item.date
+    ? `<span class="wn-item-date">${escapeHtml(
+        formatReleaseDate(`${item.date}T12:00:00+03:00`, { day: "numeric", month: "short" })
+      )}</span>`
+    : "";
+  return `
+    <li class="wn-item">
+      <div class="wn-item-head">
+        <h4>${escapeHtml(item.title)}</h4>
+        ${date}
+      </div>
+      <p>${escapeHtml(item.text)}</p>
+    </li>
+  `;
+}
+
+function whatsNewAudienceHtml(audience) {
+  return `
+    <section class="wn-audience wn-audience-${audience.key}">
+      <header class="wn-audience-head">
+        <span class="wn-audience-icon">${materialIcon(audience.icon)}</span>
+        <div>
+          <h3>${escapeHtml(audience.title)}</h3>
+          <p>${escapeHtml(audience.lead)}</p>
+        </div>
+      </header>
+      <ul class="wn-items">${audience.items.map(whatsNewItemHtml).join("")}</ul>
+    </section>
+  `;
+}
+
+function renderWhatsNew() {
+  const release = LATEST_RELEASE;
+  const day = formatReleaseDate(release.releasedAt, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const time = formatReleaseDate(release.releasedAt, { hour: "numeric", minute: "2-digit", hour12: true });
+  const latestUpdate = release.audiences
+    .flatMap((audience) => audience.items.map((item) => item.date))
+    .filter(Boolean)
+    .sort()
+    .pop();
+
+  app.innerHTML = shell(
+    "whatsnew",
+    `
+      <section class="wn-hero">
+        <div class="wn-hero-text">
+          <span class="wn-version">Version ${escapeHtml(release.version)}</span>
+          <h2>${escapeHtml(release.name)}</h2>
+          <p>${escapeHtml(release.summary)}</p>
+          <ul class="wn-highlights">
+            ${release.highlights
+              .map((h) => `<li>${materialIcon(h.icon)}<span>${escapeHtml(h.label)}</span></li>`)
+              .join("")}
+          </ul>
+        </div>
+        <dl class="wn-when">
+          <div>
+            <dt>${materialIcon("event")}Released</dt>
+            <dd>${escapeHtml(day)}</dd>
+          </div>
+          <div>
+            <dt>${materialIcon("schedule")}Time</dt>
+            <dd>${escapeHtml(time)} <span>EAT</span></dd>
+          </div>
+          ${
+            latestUpdate
+              ? `<div>
+                  <dt>${materialIcon("update")}Latest update</dt>
+                  <dd>${escapeHtml(
+                    formatReleaseDate(`${latestUpdate}T12:00:00+03:00`, { day: "numeric", month: "long", year: "numeric" })
+                  )}</dd>
+                </div>`
+              : ""
+          }
+        </dl>
+      </section>
+      <div class="wn-audiences">${release.audiences.map(whatsNewAudienceHtml).join("")}</div>
+    `
+  );
+  bindShellNav();
+}
+
 async function renderPerformance() {
   app.innerHTML = shell(
     "performance",
@@ -3976,6 +4156,10 @@ async function render() {
   }
   if (view === "performance") {
     await renderPerformance();
+    return;
+  }
+  if (view === "whatsnew") {
+    renderWhatsNew();
     return;
   }
   if (view === "settings") {
