@@ -85,6 +85,7 @@ import {
   sendJsonEtag,
 } from "./httpCache.js";
 import { reverseGeocodeKenya, searchPlacesKenya } from "./places.js";
+import { getPlayStats } from "./playStats.js";
 
 function enrichBranchFields(row) {
   return enrichAccessibilityFields(enrichHoursFields(row));
@@ -833,6 +834,17 @@ const QUEUE_TOTALS_CTE = `
     ) q ON q.business_id = b.id
   )
 `;
+
+// Google Play installs, ratings, vitals, reviews and release tracks per app (admin Performance page).
+router.get("/performance", requireAdmin, async (req, res) => {
+  try {
+    const stats = await getPlayStats({ refresh: req.query.refresh === "1" });
+    return res.json(stats);
+  } catch (error) {
+    console.error("Performance stats failed:", error);
+    return res.status(500).json({ error: "Could not load Google Play data." });
+  }
+});
 
 router.get("/dashboard", requireAdmin, async (_req, res) => {
   try {

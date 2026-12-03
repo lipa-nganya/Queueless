@@ -760,6 +760,7 @@ function navIcon(name) {
     businesses: "storefront",
     vendors: "badge",
     admins: "admin_panel_settings",
+    performance: "insights",
     settings: "settings",
     queues: "format_list_numbered",
     waiting: "hourglass_top",
@@ -774,6 +775,7 @@ const SHELL_PAGE_TITLES = {
   businesses: "Businesses",
   vendors: "Vendors",
   admins: "Admins",
+  performance: "Performance",
   settings: "Settings",
 };
 
@@ -811,6 +813,7 @@ function shell(active, content, { crumb = "" } = {}) {
           ${item("businesses", "Businesses", "businesses")}
           ${item("vendors", "Vendors", "vendors")}
           ${item("admins", "Admins", "admins")}
+          ${item("performance", "Performance", "performance")}
         </nav>
         <p class="nav-section">Tools</p>
         <nav class="nav nav-tools" aria-label="Tools">
@@ -3208,6 +3211,237 @@ async function renderAcceptInvite(view) {
   });
 }
 
+// ------------------------------------------------------------ performance
+
+const PLAY_SECTION_NOTES = {
+  no_access:
+    "The Play service account can't read this yet. In Play Console → Users and permissions, give it “View app information and download bulk reports”.",
+  no_data: "Google hasn't published this report yet. It usually appears a day or two after the first installs.",
+  not_configured: "Google Play isn't connected on this server.",
+  unavailable: "Google Play didn't respond. Try Refresh in a minute.",
+};
+
+const RELEASE_STATUS_LABELS = {
+  completed: "Live",
+  inProgress: "Rolling out",
+  halted: "Halted",
+  draft: "Draft",
+};
+
+function formatCount(value) {
+  return value === null || value === undefined ? "—" : Number(value).toLocaleString();
+}
+
+function formatRate(value) {
+  return value === null || value === undefined ? "—" : `${(value * 100).toFixed(2)}%`;
+}
+
+function formatReportDate(value) {
+  if (!value) return "";
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+function playNote(section, fallback) {
+  return PLAY_SECTION_NOTES[section?.error] || fallback;
+}
+
+function perfStatHtml(label, value, sub, tone = "") {
+  return `
+    <div class="perf-stat${tone ? ` perf-stat-${tone}` : ""}">
+      <p class="perf-stat-label">${escapeHtml(label)}</p>
+      <p class="perf-stat-value">${escapeHtml(value)}</p>
+      ${sub ? `<p class="perf-stat-sub">${escapeHtml(sub)}</p>` : ""}
+    </div>
+  `;
+}
+
+function installsChartHtml(daily) {
+  if (!daily?.length) return "";
+  const max = Math.max(1, ...daily.map((d) => d.installs));
+  const w = 600;
+  const h = 120;
+  const gap = 4;
+  const bar = (w - gap * (daily.length - 1)) / daily.length;
+  const bars = daily
+    .map((d, i) => {
+      const bh = Math.max(d.installs ? 3 : 1, (d.installs / max) * (h - 18));
+      const x = i * (bar + gap);
+      return `<rect x="${x.toFixed(1)}" y="${(h - bh).toFixed(1)}" width="${bar.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" class="${d.installs ? "perf-bar" : "perf-bar-zero"}"><title>${escapeHtml(formatReportDate(d.date))}: ${d.installs} installs, ${d.uninstalls} uninstalls</title></rect>`;
+    })
+    .join("");
+  return `
+    <figure class="perf-chart">
+      <figcaption>Daily installs, last ${daily.length} days (peak ${max})</figcaption>
+      <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Daily installs over the last ${daily.length} days">${bars}</svg>
+      <div class="perf-chart-axis"><span>${escapeHtml(formatReportDate(daily[0].date))}</span><span>${escapeHtml(formatReportDate(daily[daily.length - 1].date))}</span></div>
+    </figure>
+  `;
+}
+
+function tracksHtml(tracks) {
+  if (!tracks?.available) return `<p class="perf-note">${escapeHtml(playNote(tracks, "Release tracks are unavailable."))}</p>`;
+  if (!tracks.items.length) return `<p class="perf-note">No releases yet.</p>`;
+  return `
+    <ul class="perf-tracks">
+      ${tracks.items
+        .map((track) =>
+          track.releases
+            .map((release) => {
+              const status = RELEASE_STATUS_LABELS[release.status] || release.status;
+              const rollout =
+                release.status === "inProgress" && release.userFraction
+                  ? ` · ${Math.round(release.userFraction * 100)}% of users`
+                  : "";
+              return `
+                <li>
+                  <span class="perf-track-name">${escapeHtml(track.label)}</span>
+                  <span class="perf-track-version">${escapeHtml(release.name || "—")} <span class="muted">(build ${escapeHtml(release.versionCodes.join(", "))})</span></span>
+                  <span class="status-pill ${release.status === "completed" ? "status-active" : "status-inactive"}">${escapeHtml(status + rollout)}</span>
+                </li>
+              `;
+            })
+            .join("")
+        )
+        .join("")}
+    </ul>
+  `;
+}
+
+function reviewsHtml(reviews) {
+  if (!reviews?.available) return `<p class="perf-note">${escapeHtml(playNote(reviews, "Reviews are unavailable."))}</p>`;
+  if (!reviews.items.length) return `<p class="perf-note">No reviews in the last week. Google only shares reviews from the past 7 days.</p>`;
+  return `
+    <ul class="perf-reviews">
+      ${reviews.items
+        .map(
+          (review) => `
+            <li>
+              <div class="perf-review-head">
+                <span class="perf-stars" aria-label="${review.rating ?? "No"} out of 5 stars">${"★".repeat(review.rating || 0)}<span class="perf-stars-off">${"★".repeat(5 - (review.rating || 0))}</span></span>
+                <strong>${escapeHtml(review.author)}</strong>
+                <span class="muted">${review.at ? escapeHtml(new Date(review.at).toLocaleDateString()) : ""}${review.appVersion ? ` · v${escapeHtml(review.appVersion)}` : ""}</span>
+              </div>
+              ${review.text ? `<p>${escapeHtml(review.text)}</p>` : ""}
+            </li>
+          `
+        )
+        .join("")}
+    </ul>
+  `;
+}
+
+function perfAppHtml(app) {
+  const { installs, ratings, vitals } = app;
+  const installStats = installs?.available
+    ? [
+        perfStatHtml("Total installs", formatCount(installs.totalUserInstalls), "People who installed it"),
+        perfStatHtml("Active devices", formatCount(installs.activeDevices), "Installed right now"),
+        perfStatHtml("Last 30 days", `+${formatCount(installs.last30.installs)}`, `${formatCount(installs.last30.uninstalls)} uninstalls`),
+      ]
+    : [];
+  const ratingStat = ratings?.available
+    ? perfStatHtml("Rating", `${ratings.average.toFixed(2)} ★`, "Average on Google Play")
+    : "";
+  const crashBad = vitals?.crashRate !== null && vitals?.crashRate !== undefined && vitals.crashRate > vitals.thresholds.crashRate;
+  const anrBad = vitals?.anrRate !== null && vitals?.anrRate !== undefined && vitals.anrRate > vitals.thresholds.anrRate;
+  const vitalStats = vitals?.available
+    ? [
+        perfStatHtml("Crash rate", formatRate(vitals.crashRate), crashBad ? "Above Google's 1.09% limit" : "Google's limit is 1.09%", crashBad ? "bad" : "good"),
+        perfStatHtml("ANR rate", formatRate(vitals.anrRate), anrBad ? "Above Google's 0.47% limit" : "Google's limit is 0.47%", anrBad ? "bad" : "good"),
+      ]
+    : [];
+  const stats = [...installStats, ratingStat, ...vitalStats].filter(Boolean).join("");
+  const notes = [
+    !installs?.available ? `<strong>Installs:</strong> ${escapeHtml(playNote(installs, ""))}` : "",
+    !ratings?.available && ratings?.error !== installs?.error ? `<strong>Rating:</strong> ${escapeHtml(playNote(ratings, ""))}` : "",
+    !vitals?.available
+      ? `<strong>Crash and ANR rates:</strong> ${escapeHtml(
+          vitals?.error ? playNote(vitals, "") : "Google shows these once enough people use the app each day."
+        )}`
+      : "",
+  ].filter(Boolean);
+  const asOf = [installs?.asOf, vitals?.asOf].filter(Boolean).sort().pop();
+
+  return `
+    <section class="panel perf-app">
+      <div class="panel-head perf-app-head">
+        <div>
+          <h3>${escapeHtml(app.name)}</h3>
+          <p class="muted perf-package">${escapeHtml(app.packageName)}</p>
+        </div>
+        ${
+          app.playUrl
+            ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(app.playUrl)}" target="_blank" rel="noopener">View on Google Play</a>`
+            : `<span class="status-pill status-inactive">Not public yet</span>`
+        }
+      </div>
+      ${stats ? `<div class="perf-stats">${stats}</div>` : ""}
+      ${installs?.available ? installsChartHtml(installs.daily) : ""}
+      ${notes.length ? `<ul class="perf-notes">${notes.map((n) => `<li>${n}</li>`).join("")}</ul>` : ""}
+      <div class="perf-columns">
+        <div>
+          <h4>Releases</h4>
+          ${tracksHtml(app.tracks)}
+        </div>
+        <div>
+          <h4>Recent reviews</h4>
+          ${reviewsHtml(app.reviews)}
+        </div>
+      </div>
+      ${asOf ? `<p class="perf-asof">Google Play data up to ${escapeHtml(formatReportDate(asOf))}.</p>` : ""}
+    </section>
+  `;
+}
+
+async function renderPerformance() {
+  app.innerHTML = shell(
+    "performance",
+    `
+      <div class="main-header">
+        <div>
+          <h2>Performance</h2>
+          <p>Google Play installs, ratings, stability and releases for each Android app.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" id="perf-refresh">Refresh</button>
+      </div>
+      <div id="perf-apps" class="perf-apps"><section class="panel"><p class="empty">Loading Google Play data…</p></section></div>
+      <p class="message" id="page-message"></p>
+    `
+  );
+  bindShellNav();
+
+  const container = document.getElementById("perf-apps");
+  const message = document.getElementById("page-message");
+  const refresh = document.getElementById("perf-refresh");
+
+  const load = async (force = false) => {
+    message.textContent = "";
+    refresh.disabled = true;
+    try {
+      const data = await api(`/performance${force ? "?refresh=1" : ""}`);
+      if (location.hash !== "#performance") return;
+      if (!data.configured) {
+        container.innerHTML = `<section class="panel"><p class="empty">${escapeHtml(PLAY_SECTION_NOTES.not_configured)}</p></section>`;
+        return;
+      }
+      container.innerHTML = data.apps.map(perfAppHtml).join("");
+      if (data.fetchedAt) {
+        refresh.title = `Fetched ${new Date(data.fetchedAt).toLocaleString()}`;
+      }
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      refresh.disabled = false;
+    }
+  };
+
+  refresh.addEventListener("click", () => load(true));
+  await load();
+}
+
 async function renderSettings() {
   app.innerHTML = shell(
     "settings",
@@ -3738,6 +3972,10 @@ async function render() {
   }
   if (view === "admins") {
     await renderAdmins();
+    return;
+  }
+  if (view === "performance") {
+    await renderPerformance();
     return;
   }
   if (view === "settings") {
