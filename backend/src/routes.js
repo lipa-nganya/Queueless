@@ -3910,6 +3910,7 @@ router.post("/vendor/verify-otp", async (req, res) => {
       `
         UPDATE vendors
         SET phone_verified_at = COALESCE(phone_verified_at, NOW()),
+            otp_verified_at = NOW(),
             otp_code = NULL,
             otp_expires_at = NULL,
             otp_resend_count = 0,
@@ -3947,7 +3948,7 @@ router.post("/vendor/set-pin", async (req, res) => {
 
     const result = await query(
       `
-        SELECT id, username, email, phone, pin_hash, otp_code, otp_expires_at, phone_verified_at
+        SELECT id, username, email, phone, pin_hash, otp_code, otp_expires_at, otp_verified_at
         FROM vendors WHERE phone = $1 LIMIT 1
       `,
       [phone]
@@ -3955,17 +3956,18 @@ router.post("/vendor/set-pin", async (req, res) => {
     const vendor = result.rows[0];
     if (!vendor) return res.status(404).json({ error: "Vendor not found." });
 
-    // Accept either a just-verified session (otp cleared + phone_verified) with
-    // matching OTP still supplied, or OTP present for one-shot set-pin.
+    // Accept a code verified in the previous step within 30 minutes, or a valid
+    // code supplied here for a one-shot set-pin.
     let otpOk = false;
     if (otp && vendor.otp_code && vendor.otp_code === otp) {
       if (vendor.otp_expires_at && new Date(vendor.otp_expires_at) < new Date()) {
         return res.status(401).json({ error: "That code has expired. Request a new one." });
       }
       otpOk = true;
-    } else if (vendor.phone_verified_at && !vendor.otp_code) {
-      // Verified in previous step within a short window (30 minutes).
-      const verifiedAt = new Date(vendor.phone_verified_at).getTime();
+    } else if (vendor.otp_verified_at) {
+      // Each verification refreshes otp_verified_at, so a vendor who first verified
+      // long ago (or is resetting a forgotten PIN) can still set a PIN now.
+      const verifiedAt = new Date(vendor.otp_verified_at).getTime();
       if (Date.now() - verifiedAt <= 30 * 60 * 1000) otpOk = true;
     }
 
@@ -3983,6 +3985,7 @@ router.post("/vendor/set-pin", async (req, res) => {
         UPDATE vendors
         SET pin_hash = $1,
             phone_verified_at = COALESCE(phone_verified_at, NOW()),
+            otp_verified_at = NULL,
             otp_code = NULL,
             otp_expires_at = NULL,
             otp_resend_count = 0,

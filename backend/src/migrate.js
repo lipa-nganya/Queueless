@@ -439,6 +439,10 @@ export async function migrate() {
     -- Set by an admin. The business stays published; the vendor just cannot sign in.
     ALTER TABLE vendors ADD COLUMN IF NOT EXISTS deactivated_at TIMESTAMPTZ;
 
+    -- When the vendor last verified an SMS code; Set PIN must follow within 30 minutes.
+    -- phone_verified_at keeps the first verification, so it can't serve this check.
+    ALTER TABLE vendors ADD COLUMN IF NOT EXISTS otp_verified_at TIMESTAMPTZ;
+
     -- The service a booking is for carries over when the customer checks in.
     ALTER TABLE bookings
       ADD COLUMN IF NOT EXISTS service_id INTEGER REFERENCES business_services(id) ON DELETE SET NULL;
