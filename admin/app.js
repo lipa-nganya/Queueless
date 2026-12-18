@@ -3261,24 +3261,38 @@ function perfStatHtml(label, value, sub, tone = "") {
   `;
 }
 
+// Installs rise above the baseline and uninstalls hang below it, on one shared scale.
 function installsChartHtml(daily) {
   if (!daily?.length) return "";
-  const max = Math.max(1, ...daily.map((d) => d.installs));
+  const peakInstalls = Math.max(0, ...daily.map((d) => d.installs));
+  const peakUninstalls = Math.max(0, ...daily.map((d) => d.uninstalls));
   const w = 600;
-  const h = 120;
+  const h = 160;
   const gap = 4;
   const bar = (w - gap * (daily.length - 1)) / daily.length;
+  const scale = (h - 8) / Math.max(1, peakInstalls + peakUninstalls);
+  const baseline = 4 + peakInstalls * scale;
+  const size = (count) => (count ? Math.max(3, count * scale) : 0);
   const bars = daily
     .map((d, i) => {
-      const bh = Math.max(d.installs ? 3 : 1, (d.installs / max) * (h - 18));
-      const x = i * (bar + gap);
-      return `<rect x="${x.toFixed(1)}" y="${(h - bh).toFixed(1)}" width="${bar.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" class="${d.installs ? "perf-bar" : "perf-bar-zero"}"><title>${escapeHtml(formatReportDate(d.date))}: ${d.installs} installs, ${d.uninstalls} uninstalls</title></rect>`;
+      const x = (i * (bar + gap)).toFixed(1);
+      const up = size(d.installs);
+      const down = size(d.uninstalls);
+      const rect = (y, height, name) =>
+        height
+          ? `<rect x="${x}" y="${y.toFixed(1)}" width="${bar.toFixed(1)}" height="${height.toFixed(1)}" class="${name}"></rect>`
+          : "";
+      return `<g><title>${escapeHtml(formatReportDate(d.date))}: ${d.installs} installs, ${d.uninstalls} uninstalls</title><rect x="${x}" y="0" width="${bar.toFixed(1)}" height="${h}" fill="transparent"></rect>${rect(baseline - up, up, "perf-bar")}${rect(baseline, down, "perf-bar-uninstall")}</g>`;
     })
     .join("");
   return `
     <figure class="perf-chart">
-      <figcaption>Daily installs, last ${daily.length} days (peak ${max})</figcaption>
-      <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Daily installs over the last ${daily.length} days">${bars}</svg>
+      <figcaption>
+        <span>Daily installs and uninstalls, last ${daily.length} days</span>
+        <span class="perf-key"><i class="perf-key-install"></i>Installs (peak ${peakInstalls})</span>
+        <span class="perf-key"><i class="perf-key-uninstall"></i>Uninstalls (peak ${peakUninstalls})</span>
+      </figcaption>
+      <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Daily installs and uninstalls over the last ${daily.length} days">${bars}<line x1="0" x2="${w}" y1="${baseline.toFixed(1)}" y2="${baseline.toFixed(1)}" class="perf-baseline"></line></svg>
       <div class="perf-chart-axis"><span>${escapeHtml(formatReportDate(daily[0].date))}</span><span>${escapeHtml(formatReportDate(daily[daily.length - 1].date))}</span></div>
     </figure>
   `;
@@ -3342,7 +3356,8 @@ function perfAppHtml(app) {
     ? [
         perfStatHtml("Total installs", formatCount(installs.totalUserInstalls), "People who installed it"),
         perfStatHtml("Active devices", formatCount(installs.activeDevices), "Installed right now"),
-        perfStatHtml("Last 30 days", `+${formatCount(installs.last30.installs)}`, `${formatCount(installs.last30.uninstalls)} uninstalls`),
+        perfStatHtml("Installs", formatCount(installs.last30.installs), "Last 30 days"),
+        perfStatHtml("Uninstalls", formatCount(installs.last30.uninstalls), "Last 30 days"),
       ]
     : [];
   const ratingStat = ratings?.available
@@ -3583,7 +3598,7 @@ async function renderPerformance() {
       <div class="main-header">
         <div>
           <h2>Performance</h2>
-          <p>Google Play installs, ratings, stability and releases for each Android app.</p>
+          <p>Google Play installs, uninstalls, ratings, stability and releases for each Android app.</p>
         </div>
         <button type="button" class="btn btn-secondary" id="perf-refresh">Refresh</button>
       </div>
