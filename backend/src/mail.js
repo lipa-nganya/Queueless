@@ -5,6 +5,7 @@
  * hosts block outbound SMTP ports. SMTP is kept as the fallback for development.
  */
 import nodemailer from "nodemailer";
+import { realMessagesAllowed } from "./realMessages.js";
 
 const RESEND_URL = "https://api.resend.com/emails";
 
@@ -26,11 +27,11 @@ function smtpFrom() {
 }
 
 function resendConfigured() {
-  return Boolean(env("RESEND_API_KEY") && mailFrom());
+  return Boolean(realMessagesAllowed() && env("RESEND_API_KEY") && mailFrom());
 }
 
 function smtpConfigured() {
-  return Boolean(env("email_smtp_host") && smtpUser() && smtpPass());
+  return Boolean(realMessagesAllowed() && env("email_smtp_host") && smtpUser() && smtpPass());
 }
 
 /** Resend only accepts senders on a domain verified in the account. */

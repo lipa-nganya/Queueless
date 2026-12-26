@@ -7,6 +7,7 @@
  * `setSetting` refreshes it immediately.
  */
 import { query } from "./db.js";
+import { realMessagesAllowed } from "./realMessages.js";
 
 export const SMS_ENABLED = "sms_enabled";
 export const WHATSAPP_ENABLED = "whatsapp_enabled";
@@ -113,12 +114,15 @@ export async function seedSettings() {
  */
 export function smsProviderConfigured() {
   return Boolean(
-    process.env.ADVANTA_API_KEY &&
+    realMessagesAllowed() &&
+      process.env.ADVANTA_API_KEY &&
       process.env.ADVANTA_PARTNER_ID &&
       process.env.ADVANTA_SHORTCODE
   );
 }
 
 export function whatsappProviderConfigured() {
-  return Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
+  return Boolean(
+    realMessagesAllowed() && process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID
+  );
 }

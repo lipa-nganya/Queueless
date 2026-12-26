@@ -7,6 +7,7 @@
  * first time the app boots and is not consulted after that.
  */
 import { getBoolSetting, SMS_ENABLED, smsProviderConfigured } from "./settings.js";
+import { realMessagesAllowed } from "./realMessages.js";
 
 const ADVANTA_BASE = "https://quicksms.advantasms.com/api/services";
 const ADVANTA_URL = `${ADVANTA_BASE}/sendsms/`;
@@ -69,6 +70,9 @@ function advantaAccepted(payload) {
 }
 
 export async function sendSms({ phone, message }) {
+  if (!realMessagesAllowed()) {
+    throw new Error("Real messages are turned off on this computer.");
+  }
   const apikey = process.env.ADVANTA_API_KEY;
   const partnerID = process.env.ADVANTA_PARTNER_ID;
   const shortcode = process.env.ADVANTA_SHORTCODE;

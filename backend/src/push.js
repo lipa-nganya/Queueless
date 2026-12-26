@@ -10,6 +10,7 @@
  */
 import { readFileSync } from "node:fs";
 import { query } from "./db.js";
+import { realMessagesAllowed } from "./realMessages.js";
 
 let messaging = null;
 let initAttempted = false;
@@ -28,6 +29,7 @@ function loadServiceAccount() {
 }
 
 export function pushConfigured() {
+  if (!realMessagesAllowed()) return false;
   try {
     return Boolean(loadServiceAccount());
   } catch {

@@ -6,6 +6,7 @@ import compression from "compression";
 import dotenv from "dotenv";
 import { migrate, seedAdmin, seedVendor, seedBusinessGroups } from "./migrate.js";
 import { seedSettings } from "./settings.js";
+import { realMessagesAllowed } from "./realMessages.js";
 import routes from "./routes.js";
 
 dotenv.config();
@@ -101,6 +102,9 @@ async function start() {
 
   app.listen(port, () => {
     console.log(`Admin + API: http://localhost:${port}/`);
+    if (!realMessagesAllowed()) {
+      console.log("Real SMS, WhatsApp, email and push are off. Verification codes show in Admin.");
+    }
   });
 }
 

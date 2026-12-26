@@ -32,6 +32,8 @@ npm start
 - Admin UI: http://localhost:4000/
 - API health: http://localhost:4000/health
 
+Real SMS, WhatsApp, email and push messages are only sent by the API on Google Cloud. On your computer they are off, even with real credentials in `backend/.env`: verification codes show in Admin and invite links are shown on screen. To test real sending on purpose, start the API with `SEND_REAL_MESSAGES=1`.
+
 ### 3. Start customer app (separate URL)
 
 ```bash
