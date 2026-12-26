@@ -550,6 +550,17 @@ export async function seedVendor() {
   const email = (process.env.VENDOR_EMAIL || "vendor@queueless.co.ke").toLowerCase();
   const phoneRaw = process.env.VENDOR_WHATSAPP || process.env.WHATSAPP_NOTIFY_PHONES || "254700000001";
   const phone = String(phoneRaw).split(",")[0].replace(/\D/g, "") || "254700000001";
+
+  // Copied data can already have a real vendor on this number; leave both alone.
+  const taken = await query("SELECT 1 FROM vendors WHERE phone = $1 AND username <> $2 LIMIT 1", [
+    phone,
+    username,
+  ]);
+  if (taken.rows[0]) {
+    console.warn("Demo vendor phone belongs to another vendor; skipping vendor seed.");
+    return;
+  }
+
   const passwordHash = await bcrypt.hash(password, 10);
   const pinHash = /^\d{4}$/.test(pin) ? await bcrypt.hash(pin, 10) : null;
 
