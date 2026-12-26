@@ -3418,36 +3418,30 @@ function perfAppHtml(app) {
 // The latest release, in plain language for the people who use each app.
 // Update this when a release goes to production; times are East Africa Time.
 const LATEST_RELEASE = {
-  version: "2.1.3",
-  name: "A faster, steadier Queueless",
-  releasedAt: "2026-11-27T11:22:00+03:00",
+  version: "2.1.4",
+  name: "A fresh queue every day",
+  releasedAt: "2026-12-26T16:30:00+03:00",
   summary:
-    "Queueless moved to a new, more reliable home, and the customer app is now open to everyone on Google Play.",
+    "Queues now start empty each morning. Anyone still waiting at midnight is cleared, and bookings stay safe.",
   highlights: [
-    { icon: "bolt", label: "More reliable service" },
-    { icon: "public", label: "On Google Play in 178 countries" },
-    { icon: "new_releases", label: "New admin tools" },
+    { icon: "schedule", label: "Queues clear at midnight" },
+    { icon: "event", label: "Bookings are kept" },
+    { icon: "insights", label: "Uninstalls on Performance" },
   ],
   audiences: [
     {
       key: "customers",
       icon: "person",
       title: "Customers",
-      lead: "Joining a queue is quicker and more dependable.",
+      lead: "Queue numbers you can trust each morning.",
       items: [
         {
-          title: "A faster, more reliable Queueless",
-          text: "The app and website now run on a new server, so queues load quickly and stay up. Update the Android app to keep using it.",
+          title: "No more leftover queues",
+          text: "Places still waiting at midnight are cleared, so the wait you see is for today. If you still need the service, join again the next day.",
         },
         {
-          title: "Open to everyone on Google Play",
-          text: "Anyone can now download the Queueless app from Google Play, in 178 countries.",
-          date: "2026-12-02",
-        },
-        {
-          title: "Get the app from our website",
-          text: "The Google Play button on queueless.co.ke now takes you straight to the app.",
-          date: "2026-12-03",
+          title: "Your bookings stay safe",
+          text: "Upcoming bookings are never cleared. If you check in early, you keep your place until the end of the day you booked.",
         },
       ],
     },
@@ -3455,19 +3449,19 @@ const LATEST_RELEASE = {
       key: "vendors",
       icon: "storefront",
       title: "Vendors",
-      lead: "Your live queue keeps running smoothly.",
+      lead: "Start each day with a clean queue.",
       items: [
         {
-          title: "A steadier vendor app",
-          text: "Queueless Vendor now connects through the new server. Update to version 2.1.3 to keep serving your queue without interruption.",
+          title: "Queues clear themselves at midnight",
+          text: "App customers and walk-ins you did not serve are cleared at midnight, East Africa Time. There is nothing to turn on.",
         },
         {
-          title: "Testing in more countries",
-          text: "Testers in 178 countries can now use the vendor app. The public Google Play launch is coming soon.",
+          title: "Open past midnight?",
+          text: "Anyone who joined before midnight is cleared too, so ask customers who are still waiting to join again.",
         },
         {
-          title: "Everything you rely on, unchanged",
-          text: "Serving in order, walk-ins, pausing a branch and customer alerts all work just as before.",
+          title: "Reset your PIN with an SMS code",
+          text: "Setting a new PIN now works after any fresh SMS code, not only the first one you received.",
         },
       ],
     },
@@ -3475,22 +3469,15 @@ const LATEST_RELEASE = {
       key: "admin",
       icon: "admin_panel_settings",
       title: "Admin",
-      lead: "New pages to see how Queueless is doing.",
+      lead: "Cleaner numbers across Queueless.",
       items: [
         {
-          title: "Sign back in without losing your place",
-          text: "If your session runs out, a sign-in box appears over the page you were on, and what you were doing carries on once you sign in.",
-          date: "2026-11-30",
+          title: "Waiting totals reset each day",
+          text: "Customers left over from earlier days no longer count as waiting. Their visits are kept in the records as expired.",
         },
         {
-          title: "New Performance page",
-          text: "See each app's Google Play releases, reviews, downloads and ratings in one place.",
-          date: "2026-12-03",
-        },
-        {
-          title: "New What's new page",
-          text: "This page: a plain-language summary of every release for customers, vendors and admins.",
-          date: "2026-12-03",
+          title: "Uninstalls on the Performance page",
+          text: "See how many people removed each app next to how many installed it.",
         },
       ],
     },
