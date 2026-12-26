@@ -474,10 +474,8 @@ export async function migrate() {
   `);
 }
 
-// Production must never boot with demo logins. APP_ENV is set on Cloud Run;
-// RAILWAY_ENVIRONMENT_NAME covers the Railway production service.
-const IS_PRODUCTION_ENV =
-  process.env.APP_ENV === "production" || process.env.RAILWAY_ENVIRONMENT_NAME === "production";
+// Production must never boot with demo logins. APP_ENV is set on Cloud Run.
+const IS_PRODUCTION_ENV = process.env.APP_ENV === "production";
 
 export async function seedAdmin() {
   if (IS_PRODUCTION_ENV && !process.env.ADMIN_PASSWORD) {

@@ -1,9 +1,8 @@
 /**
  * Admin invite email.
  *
- * Resend is preferred because it delivers over HTTPS: hosts such as Railway
- * block outbound SMTP ports, so nodemailer can only reach a mail server from
- * a local machine. SMTP is kept as the fallback for development.
+ * Resend is preferred because it delivers over HTTPS, while some
+ * hosts block outbound SMTP ports. SMTP is kept as the fallback for development.
  */
 import nodemailer from "nodemailer";
 
@@ -158,7 +157,7 @@ function inviteError(error) {
     return "SMTP rejected the credentials. Check email_smtp_user and email_smtp_pass (16-character Gmail app password, 2-Step Verification enabled).";
   }
   if (error.code === "ETIMEDOUT" || error.code === "ESOCKET" || error.name === "TimeoutError") {
-    return "Could not reach the mail server. Hosts such as Railway block outbound SMTP ports, so send through Resend or share the invite link manually.";
+    return "Could not reach the mail server. Some hosts block outbound SMTP ports; send through Resend or share the invite link manually.";
   }
   return error.message || "Could not send the invite email.";
 }

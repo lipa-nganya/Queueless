@@ -9,10 +9,6 @@ node_modules/
 
 .runtime/
 
-# Railway CLI scratch dirs
-.railway/
-.railway-config-pull-*/
-
 # Firebase / FCM secrets (never commit)
 backend/secrets/
 android-vendor/app/google-services.json

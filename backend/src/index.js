@@ -6,7 +6,6 @@ import compression from "compression";
 import dotenv from "dotenv";
 import { migrate, seedAdmin, seedVendor, seedBusinessGroups } from "./migrate.js";
 import { seedSettings } from "./settings.js";
-import { requireSupportedApp } from "./legacyApps.js";
 import routes from "./routes.js";
 
 dotenv.config();
@@ -67,7 +66,7 @@ app.use(
   })
 );
 app.use(express.json({ limit: "256kb" }));
-app.use("/api", requireSupportedApp, routes);
+app.use("/api", routes);
 
 // Upload filenames embed a timestamp and are never rewritten, so they can be
 // cached indefinitely. Without this every page view revalidates every image.

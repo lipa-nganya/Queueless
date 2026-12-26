@@ -75,9 +75,13 @@ Postgres is also exposed on the host at `localhost:5434` (mapped away from the l
 
 Advanta credentials are stored in `backend/.env` for when you switch `OTP_MODE=sms`.
 
-### Develop backend (Google Cloud)
+### Backend (Google Cloud)
 
-The develop API runs on Cloud Run in the `queueless-develop` project (account wolfgangtech6@gmail.com, region `africa-south1`); production is still on Railway.
+The develop and production APIs run on Cloud Run in the `queueless-develop` project (account wolfgangtech6@gmail.com, region `africa-south1`).
+
+Production is the service `queueless-api-prod`, with Cloud SQL `queueless-prod-pg` and the bucket `queueless-prod-uploads`. The websites and Android apps reach it through `api.queueless.co.ke`, a Netlify proxy (`api-proxy/`). Pushing `main` updates the websites only; the production API has to be deployed to Cloud Run separately.
+
+Develop:
 
 | Piece | Where |
 | --- | --- |
@@ -93,7 +97,7 @@ The develop API runs on Cloud Run in the `queueless-develop` project (account wo
 
 Place search and "use my location" in the admin, vendor web and vendor Android apps go through the API (`/places/search`, `/places/reverse`), as does geocoding a business's location. The API checks the `places` table first and only asks Google when nothing saved matches. Every Google result is saved there, so each place costs one Google call.
 
-In `backend/.env` (and on each Railway backend):
+In `backend/.env` (and on each Cloud Run service):
 
 ```bash
 # Server key with Places API (New) and Geocoding API enabled.
