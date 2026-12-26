@@ -24,9 +24,9 @@
     vendorAppUrl:
       "https://play.google.com/store/apps/details?id=tech.thewolfgang.queueless.vendor",
     // Keep in sync with customer/config.js, vendor/config.js, admin/config.js and the Android versionNames.
-    landingVersion: "2.1.3",
-    customerAppVersion: "2.1.3",
-    vendorWebVersion: "2.1.3",
-    vendorAppVersion: "2.1.3",
+    landingVersion: "2.1.4",
+    customerAppVersion: "2.1.4",
+    vendorWebVersion: "2.1.4",
+    vendorAppVersion: "2.1.4",
   };
 })();
