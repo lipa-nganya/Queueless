@@ -86,6 +86,7 @@ import {
 } from "./httpCache.js";
 import { reverseGeocodeKenya, searchPlacesKenya } from "./places.js";
 import { getPlayStats } from "./playStats.js";
+import { dailyQueueReset } from "./queueReset.js";
 
 function enrichBranchFields(row) {
   return enrichAccessibilityFields(enrichHoursFields(row));
@@ -154,6 +155,9 @@ const upload = multer({
 });
 
 const router = Router();
+
+router.use(dailyQueueReset(() => clearCustomerBusinessesCache()));
+
 const PIN_RE = /^\d{4}$/;
 
 function resolvePhone(body) {
